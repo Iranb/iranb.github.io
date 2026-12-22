@@ -7,3 +7,4 @@ body{font-family:system-ui,sans-serif;line-height:1.85}
 .hero p:last-child{margin:1.6rem 0 0}
 .more{float:right;font-size:.83rem;text-decoration:none;line-height:2.2}
 h2{font-size:1.45rem}
+main mjx-container[display="true"]{max-width:100%;overflow-x:auto;overflow-y:hidden;padding-block:.25em}
