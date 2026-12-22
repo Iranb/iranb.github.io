@@ -1,0 +1,24 @@
+project:
+  type: website
+  resources: [".nojekyll"]
+website:
+  title: "Iranb / Notes"
+  site-url: https://iranb.github.io/
+  navbar:
+    right:
+      - text: 首页
+        href: index.qmd
+      - blog.qmd
+      - news.qmd
+      - icon: github
+        href: https://github.com/Iranb/iranb.github.io
+format:
+  html:
+    theme:
+      light: flatly
+      dark: darkly
+    css: styles.css
+    html-math-method: mathjax
+    code-copy: true
+    date-format: "YYYY.MM.DD"
+lang: zh

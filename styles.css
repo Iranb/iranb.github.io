@@ -1,0 +1,9 @@
+body{font-family:system-ui,sans-serif;line-height:1.85}
+.navbar,.tag,.more,.listing-date{font-family:ui-monospace,monospace}
+.hero{margin:2rem 0 3rem;padding:clamp(22px,5vw,54px);border-radius:16px;background:radial-gradient(circle at 95% 20%,#11646688,transparent 54%),radial-gradient(#ffffff18 1px,transparent 1px) 0 0/18px 18px,#101e32;color:#deeafa}
+.hero h1{font-size:clamp(1.75rem,5vw,3rem);color:white;letter-spacing:.03em}
+.tag{letter-spacing:.15em;color:#63e5cd;font-size:.82rem}
+.hero .btn{background:#63e5cd;color:#102338;border:0;font-weight:600}
+.hero p:last-child{margin:1.6rem 0 0}
+.more{float:right;font-size:.83rem;text-decoration:none;line-height:2.2}
+h2{font-size:1.45rem}

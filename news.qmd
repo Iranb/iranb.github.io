@@ -1,0 +1,9 @@
+---
+title: 近期动态
+listing:
+  contents: news/*.qmd
+  sort: "date desc"
+  type: default
+  fields: [title,description,date,categories]
+  filter-ui: true
+---

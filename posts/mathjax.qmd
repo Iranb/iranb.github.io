@@ -1,0 +1,30 @@
+---
+title: 在 Quarto 博客中用 MathJax 排版公式
+date: 2026-12-22
+categories: [Quarto, LaTeX]
+description: 用缩放点积注意力演示行内公式、独立公式与自动编号。
+---
+
+行内公式用一对美元符号包围。例如，写下 `$QK^\top$` 就能在正文中显示 $QK^\top$。独立公式用两对美元符号包围。
+
+```markdown
+$$
+A = \operatorname{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+$$ {#eq-attention}
+```
+
+渲染结果如下。
+
+$$
+A = \operatorname{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+$$ {#eq-attention}
+
+在 @eq-attention 中，$d_k$ 是键向量的维数。正文通过 `@eq-attention` 引用公式。插入其他公式后，Quarto 会自动更新编号。
+
+在 `_quarto.yml` 中显式指定网页渲染引擎：
+
+```yaml
+format:
+  html:
+    html-math-method: mathjax
+```

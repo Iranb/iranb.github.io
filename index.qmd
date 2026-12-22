@@ -1,0 +1,37 @@
+---
+pagetitle: 首页
+title-block-banner: false
+listing:
+  - id: updates
+    contents: news/*.qmd
+    sort: "date desc"
+    max-items: 4
+    type: table
+    fields: [date,title]
+  - id: writing
+    contents: posts/*.qmd
+    sort: "date desc"
+    max-items: 5
+    type: default
+    fields: [title,description,date,categories]
+---
+
+::: {.hero}
+[IRANB   /   RESEARCH NOTES]{.tag}
+
+# 研究与工程笔记
+
+从数学推导到代码实现，记录实验中的问题与解法。
+
+[阅读文章 →](blog.qmd){.btn .btn-primary}
+:::
+
+## 近期动态 [全部动态 ↗](news.qmd){.more}
+
+::: {#updates}
+:::
+
+## 技术文章 [文章归档 ↗](blog.qmd){.more}
+
+::: {#writing}
+:::
