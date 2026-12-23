@@ -6,13 +6,62 @@ categories: [Ascend, NPU, 推理优化]
 toc: true
 ---
 
+## 昇腾 310B4 的架构：一块矩阵要经过哪些地方？
+
+在昇腾 310B4 上跑 Gemma，有一步计算很适合用来看懂这颗芯片。先把输入和权重做矩阵乘法，再拿结果和另一组数逐个相乘。写成代码只有两行，执行时却要在 AI Core 里换一次计算单元。
+
+第一行交给 **Cube**，它对分好块的矩阵做乘加。第二行交给 **Vector**，它一次处理一批元素。两者各有自己的工作区。对写算子的人来说，最值得留意的地方就在这两行之间：Cube 算完以后，结果放在哪里，Vector 才能接着用？
+
+```{=html}
+<figure class="da310" aria-label="昇腾 310B4 推理数据流与 AI Core 工作区">
+<style>
+.da310{--edge:rgba(125,146,164,.48);border:1px solid var(--edge);border-radius:14px;padding:clamp(10px,2vw,22px);font-size:.94rem;line-height:1.55}
+.da310 .scope{font:600 .78rem ui-monospace,monospace;letter-spacing:.09em;opacity:.8}
+.da310 .mem,.da310 .lane,.da310 .core{padding:.8em;border-radius:9px;margin-top:.6em}
+.da310 .mem{background:rgba(130,145,160,.13);text-align:center}
+.da310 .core{border:1px dashed var(--edge)}
+.da310 .lanes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.da310 .lane{background:rgba(69,139,235,.12)}
+.da310 .lane+ .lane{background:rgba(0,176,145,.13)}
+.da310 .unit{font:700 1.24rem ui-monospace,monospace}
+.da310 small{display:block;font-size:.86em;margin-top:.35em}
+.da310 .step{border-top:1px solid var(--edge);padding-top:.55em;margin-top:.55em}
+.da310 figcaption{margin-top:.85em;line-height:1.6}
+@media(max-width:600px){.da310 .lanes{grid-template-columns:1fr}}
+</style>
+<div class="scope">01　系统侧 · 准备权重</div>
+<div class="mem">Rust 读取线程从 SSD 预取非常驻权重</div>
+<div class="mem"><strong>全局内存 GM</strong>　常驻权重、预读分片、输入和输出<small>L2 缓存 · 4 MiB，缓存全局内存访问</small></div>
+<div class="core">
+<div class="scope">02　AI CORE · 执行算子</div>
+<div class="mem"><b>Scalar</b> 计算地址、控制循环　·　<b>MTE</b> 搬运数据</div>
+<div class="lanes">
+<div class="lane"><div class="unit">Cube</div>矩阵乘加
+<div class="step"><b>L1</b> · 1 MiB<small>暂存输入和权重分块</small></div>
+<div class="step"><b>L0A / L0B</b> · 各 64 KiB<small>分别提供左、右矩阵块</small></div>
+<div class="step"><b>L0C</b> · 128 KiB<small>累加部分和，由 Fixpipe 处理输出</small></div></div>
+<div class="lane"><div class="unit">Vector</div>逐元素计算
+<div class="step"><b>UB</b> · 248 KiB<small>向量输入、输出和临时数据共用</small></div>
+<div class="step"><b>本例中的工作</b><small>计算激活函数，逐元素相乘，再为下一次投影做量化准备</small></div>
+<div class="step"><b>能留住多少数据？</b><small>完整结果 320 KiB，切成四块后每块 80 KiB</small></div></div>
+</div></div>
+<figcaption>图 1　按本次推理任务划分的功能区。SSD 在芯片外，图中分区表示工作分工，不表示物理布局或直连关系。容量取自这块板的 CANN 9.1.0 平台配置 Ascend310B4.ini。</figcaption>
+</figure>
+```
+
+跟着一块权重走一遍。假设权重已经在全局内存（GM）里，数据搬运引擎 MTE 把计算要用的部分送进片上缓冲。输入和权重先在 L1 暂存，再分别装入 L0A 和 L0B。Cube 每算完一小段，就把结果加到 L0C 的部分和上。等这一块算完，输出处理单元 Fixpipe 才需要把结果交出去。
+
+接下来出现了两条路径。原来的程序把中间结果写回 GM，等到 Vector 要用，再读进它的统一缓冲区（UB）。改过的程序把这份结果留在 UB，下一步直接用。对一块 80 KiB 的结果来说，少写一次、少读一次，正好省下 **160 KiB**。
+
+这也是标题里那个数字的来历。至于为什么我会盯上这次往返，还得从这块板子能装下多少权重说起。
+
+## 从 Rust 版 MiniMind 到 Gemma 4B
+
 最开始，我只想弄清楚一件事：手头这块昇腾 310B4，能不能跑起来 Rust 版的 MiniMind？
 
 后来换到 Gemma 4B 做推理实验，问题变成了怎么让这块板子持续有活干。模型权重已经用 8 位整数（INT8）存储，可在当时的内存预算下，依然没法把所有层的权重都留在内存里。我把 34 层拆成两组，15 层常驻，另外 19 层按需从 SSD 读取权重分片。
 
-跑到每秒大约 3 个 token 时，我在计算代码里看见了一次很想删掉的往返。一块刚算出来的数据，写进全局内存，紧接着又读回来做乘法。两步已经在同一个内核里，为什么不把数据留在芯片上？
-
-改完以后，每个分块确实能少写 80 KiB、少读 80 KiB。可有一组测试里，原版跑了 3.0781 token/s，新版跑了 3.0707 token/s。输出相同，速度几乎没动。
+解码速度到了每秒 3 个 token 左右，我试着省掉开头提到的那次往返。结果有一组测试从 3.0781 变成 3.0707 token/s。输出相同，速度几乎没动。回看此前的尝试，有个容易忽略的区别：**让权重早点到，和让已经到手的权重算得更快，影响的是不同的等待。**
 
 ## 优化时间线（一）从等权重到改内核
 
@@ -45,17 +94,6 @@ toc: true
 
 第 8 步给了我一个新机会。原本分开提交的操作已经在同一个内核里，两个操作之间的临时结果还有必要写回去吗？这就是开头那次 160 KiB 优化的由来。
 
-## 权重还在路上，还是算完的结果绕了远路？
-
-这套程序里有两段容易混淆的数据搬运。先看一层模型从准备权重到算出结果的过程。
-
-| 发生在哪里 | 搬的是什么 | 下一步在等什么 |
-|---|---|---|
-| Rust 主机程序 | 从 SSD 预读下一批权重，放进可复用的内存槽 | 分片准备好，才能交给 NPU |
-| NPU 的计算核心（AI Core） | 把矩阵分块送入计算单元，再把结果交给下一步 | 上一步算完，结果放在能读到的位置 |
-
-我改的是第二行。即使它快了，第一行的等待也可能照旧。先把 SSD 放到一边，假设这一层的权重已经就绪，看看那 80 KiB 究竟是什么。
-
 ## 一次乘法，为什么要等两份结果？
 
 Gemma 每层里有一个前馈网络（MLP）。它先把同一份输入 $X$ 交给两个矩阵投影，分别得到 Gate 和 Up。可以把 Up 看作待传递的内容，Gate 经过激活函数后，决定每个对应元素该乘上多大的系数。最后由 Down 把结果投回原来的宽度。
@@ -71,30 +109,11 @@ $$
 
 注意括号里的 $U$。它算完之后只需要等 Gate 那边准备好，就能参与乘法。麻烦在于，算矩阵乘法和算逐元素乘法，用的是两套不同的硬件。
 
-| 单元 | 在这一层里做什么 |
-|---|---|
-| Cube | 分块执行三个投影的矩阵乘加 |
-| Vector | 批量计算激活函数、逐元素乘法和量化相关操作 |
-| Scalar | 计算地址偏移、控制循环与尾块分支 |
-| MTE | 在全局内存（GM）和片上缓冲之间、片上不同层级之间搬运数据 |
-| Fixpipe | 将矩阵累加结果送往支持的输出路径，可按指令配置进行格式或精度转换 |
-
 我用 Ascend C 把这些操作写进同一个设备内核，也就是一次提交给 NPU 执行的程序。融合后，一次提交可以完成一个 GUD 分块。整层仍有四个分块，块间还要累加。把操作合在一起，省下了主机反复提交的开销。但数据能否留在片上，还要看两个计算单元分别能从哪里取数。
 
 ## Cube 的输入为什么要分到 L0A 和 L0B？
 
-以 Up 投影为例，输入激活和权重从全局内存搬到片上的 L1 缓冲，再分别进入 L0A 和 L0B。Cube 从这两个位置取数，把部分和留在 L0C。下一步做逐元素运算的 Vector 则有自己的工作区，叫统一缓冲区（Unified Buffer，简称 UB）。这就是我想给 Up 结果找的位置。
-
-先看这块板的 CANN 9.1.0 平台配置。以下容量来自 Ascend310B4.ini，不能直接套用到其他 310 系列芯片。
-
-| 存储区 | 配置容量 | 在计算中的角色 |
-|---|---:|---|
-| GM | 取决于可用设备内存 | 权重、输入输出和跨内核保留的数据 |
-| L2 | 4 MiB | 缓存全局内存访问 |
-| L1 | 1 MiB | 暂存可复用的矩阵分块 |
-| L0A / L0B | 各 64 KiB | 分别向 Cube 提供左、右操作数 |
-| L0C | 128 KiB | 保存矩阵乘加的部分和 |
-| UB | 248 KiB | 向量运算的输入、输出和临时工作区 |
+图 1 里的 L0A 和 L0B 各有 64 KiB。面对远大于这个容量的矩阵，Cube 可以分几次换入左右两边的输入，同时让累加结果留在原地。
 
 以 $C=AB$ 为例。沿着 A 的列、B 的行共同对应的维度 $K$ 将矩阵拆开后，结果是各块乘积之和：
 
