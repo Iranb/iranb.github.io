@@ -1,0 +1,386 @@
+```{=html}
+<div id="ascend-flow" role="group" aria-label="交互图，昇腾 310B4 处理一块 Up 投影的数据流">
+<style>
+#ascend-flow {
+  --ink:#edf6ff;--note:#b2c8dd;--aqua:#65f3d0;--amber:#ffc46b;
+  container-type:inline-size;isolation:isolate;overflow:hidden;
+  scroll-margin-top:82px;margin:1.6rem auto 1rem;border-radius:17px;color:var(--ink);background:#081727;
+  font:15px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  box-shadow:0 8px 24px #06182819;border:1px solid #284057;
+}
+#ascend-flow * {box-sizing:border-box}
+#ascend-flow [hidden] {display:none!important}
+#ascend-flow button {
+  margin:0;display:inline-flex;align-items:center;justify-content:center;
+  background:none;border:0;border-radius:7px;color:var(--note);font:inherit;
+  line-height:1.2;cursor:pointer;touch-action:manipulation;letter-spacing:0;
+}
+#ascend-flow button:hover {color:white;background:#1d3751}
+#ascend-flow button:focus-visible {outline:2px solid white;outline-offset:-2px}
+#ascend-flow .af-top {display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:16px 20px 10px;flex-wrap:wrap}
+#ascend-flow .af-title {display:flex;align-items:center;gap:10px;font-size:18px;font-weight:650;letter-spacing:.01em}
+#ascend-flow .af-amount {font-size:14px;color:#b9cbdd;white-space:nowrap}
+#ascend-flow .af-amount b {font-family:ui-monospace,monospace;font-size:15px}
+#ascend-flow .af-title svg {color:#7fceff}
+#ascend-flow .af-modes {display:flex;gap:3px;padding:3px;border:1px solid #2b475e;border-radius:10px;background:#04101c}
+#ascend-flow .af-modes button {min-height:35px;padding:0 14px;font-size:14px}
+#ascend-flow [data-mode="gm"][aria-pressed="true"] {background:#463525;color:var(--amber)}
+#ascend-flow [data-mode="ub"][aria-pressed="true"] {background:#0c403f;color:var(--aqua)}
+#ascend-flow .af-screen {display:block;width:100%;height:auto;max-width:none;margin:0!important}
+#ascend-flow .af-steps {display:flex;align-items:center;gap:12px;padding:9px 18px 0}
+#ascend-flow .af-track {display:flex;gap:5px;flex:1}
+#ascend-flow .af-track button {position:relative;flex:1;padding:13px 0 8px;font-size:14px}
+#ascend-flow .af-track button::before,#ascend-flow .af-track i {content:"";position:absolute;height:3px;top:0;left:0;right:0;
+  background:#2a445f;border-radius:4px;transform-origin:left}
+#ascend-flow .af-track i {transform:scaleX(0);background:#7fceff}
+#ascend-flow .af-track button[aria-current="step"] {color:white;font-weight:700}
+#ascend-flow .af-track button[aria-current="step"] i {background:var(--aqua)}
+#ascend-flow .af-play {background:#d9f3ff;color:#071927;width:39px;height:39px;border-radius:50%}
+#ascend-flow .af-play:hover {background:#89e7ff;color:#071927}
+#ascend-flow .af-info {display:flex;align-items:start;gap:14px;padding:12px 20px 18px;min-height:86px}
+#ascend-flow .af-count {color:#80d7fa;font:600 14px/1.8 ui-monospace,monospace;white-space:nowrap}
+#ascend-flow .af-explain {line-height:1.7;font-size:15px;color:#d4e4f2;text-wrap:pretty}
+@container(max-width:665px) {
+ #ascend-flow .af-top {padding:11px 12px 4px;gap:8px 3px}
+ #ascend-flow .af-amount,#ascend-flow .af-amount b {font-size:12px}
+ #ascend-flow .af-title {font-size:16px}
+ #ascend-flow .af-modes {flex:1 1 100%}
+ #ascend-flow .af-modes button {flex:1;padding:0 3px}
+ #ascend-flow .af-steps {gap:7px;padding:6px 10px 0}
+ #ascend-flow .af-track {gap:2px}
+ #ascend-flow .af-track button {font-size:13px;min-height:42px}
+ #ascend-flow .af-info {gap:8px;padding:8px 13px 13px;min-height:102px}
+ #ascend-flow .af-explain {font-size:14px}
+ #ascend-flow .af-count {font-size:12px;padding-top:1px}
+}
+@container(max-width:315px){
+ #ascend-flow .af-title svg {display:none}
+ #ascend-flow .af-top {padding-inline:7px}
+ #ascend-flow .af-title {font-size:14px}
+}
+@media print {
+ #ascend-flow {print-color-adjust:exact;break-inside:avoid}
+ #ascend-flow .af-steps,#ascend-flow .af-info {display:none}
+}
+</style>
+<div class="af-top">
+  <div class="af-title">
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/><path d="M9 1v3m6-3v3m-6 16v3m6-3v3M1 9h3m-3 6h3m16-6h3m-3 6h3"/></svg>
+    Ascend 310B4
+  </div>
+  <span class="af-amount">Up ⇄ GM <b>160 KiB</b></span>
+  <div class="af-modes" role="group" aria-label="切换 Up 分块的暂存方式">
+    <button type="button" data-mode="gm" aria-pressed="true">原版 · 写回 GM</button>
+    <button type="button" data-mode="ub" aria-pressed="false">优化 · 留在 UB</button>
+  </div>
+</div>
+<svg class="af-screen" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 550" role="img" aria-label="Up 投影的数据流"></svg>
+<div class="af-steps">
+  <button type="button" class="af-play" aria-label="播放"></button>
+  <div class="af-track" role="group" aria-label="选择要查看的计算步骤"></div>
+</div>
+<div class="af-info">
+  <span class="af-count"></span><div class="af-explain" role="status" aria-live="polite"></div>
+</div>
+<noscript><style>#ascend-flow :is(.af-info,.af-steps,.af-top,.af-screen){display:none}</style>数据从 GM 经 L1 送入 L0A 和 L0B，Cube 在 L0C 累加，Fixpipe 送至 UB。Vector 恢复 Up 后，原版需写回 GM 再读回，优化版在 UB 内复用。开启 JavaScript 可播放动画。</noscript>
+<script>
+(() => {
+  'use strict';
+  const panel = document.getElementById('ascend-flow');
+  const svg = panel.querySelector('.af-screen');
+  const [sky, indigo, mint, gold, purple] = ['#6dceff','#a7a3ff','#5bf0c3','#ffbe60','#f2a6fb'];
+  const steps = ['预读','装载','乘加','还原','交接','相乘'];
+  const descriptions = [
+    'Rust 读取线程把 SSD 上的 Up 权重分片预取到全局内存（GM）。输入激活已经在内存里。',
+    '搬运引擎 MTE 经 L1 分别装入输入和权重。L0A 放输入，L0B 放权重，这两份数据会在 Cube 相遇。',
+    'Cube 每次沿公共维度取 640 个元素做矩阵乘加。换入下一对分块时，部分和留在 L0C 里。',
+    'Fixpipe 把累加结果送到 UB。Vector 合并主值和残差，恢复出一块 8 × 2560 的 FP32 数据，共 80 KiB。',
+    '',
+    'Gate 仍从 GM 读入。Vector 计算 GELU(Gate)，再与 Up 逐元素相乘，结果用于下一步量化和 Down 投影。'
+  ];
+  const handoff = {
+    gm:'原版把 Up 从 UB 写回 GM，再读回 UB。沿橙色两条线走一圈，每块写 80 KiB、读 80 KiB。',
+    ub:'优化版把 Up 留在 UB 的 32–112 KiB 区间。下一步直接使用这 80 KiB，省掉了原版的两次搬运。'
+  };
+  const durations = [3200,4200,3900,4400,4800,3900];
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let small, mode='gm', step=0, progress=0, previous=0, frame=0, visible=false;
+  let playing=!reduced.matches, finished=false;
+  const track=panel.querySelector('.af-track'), play=panel.querySelector('.af-play');
+  track.innerHTML=steps.map((s,i)=>'<button type="button" aria-label="第 '+(i+1)+' 步，'+s+'"><i></i>'+s+'</button>').join('');
+  const tabs=[...track.children], bars=tabs.map(t=>t.firstElementChild);
+  const rep=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+  const g=(x,y,inside,scale=1,more='')=>`<g transform="translate(${x} ${y}) scale(${scale})" ${more}>${inside}</g>`;
+  const box=(x,y,w,h,r,fill,stroke='none',more='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" ${more}/>`;
+  const path=(d,color,width=1,more='')=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" ${more}/>`;
+  const shape=(d,fill,stroke='none',more='')=>`<path d="${d}" fill="${fill}" stroke="${stroke}" ${more}/>`;
+  const txt=(x,y,t,size=18,color='#deebfa',anchor='middle',w=550,more='')=>`<text x="${x}" y="${y}" font-size="${size}" fill="${color}" font-weight="${w}" text-anchor="${anchor}" ${more}>${t}</text>`;
+  const disk=(x,y,r,c,more='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${more}/>`;
+  const gradient=(id,a,b)=>`<linearGradient id="af-${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  const defs=`<defs>
+    ${gradient('board','#0b1e30','#081727')}${gradient('die','#153048','#0c2035')}
+    ${gradient('cover','#21435e','#10283e')}${gradient('dram','#234760','#16354e')}
+    ${gradient('copper','#4b6274','#25384c')}${gradient('hot','#3484ca','#114786')}
+    <pattern id="af-dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#80b7e1" opacity=".115"/></pattern>
+    <pattern id="af-pins" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="4" height="8" rx="1.2" fill="url(#af-copper)"/></pattern>
+    <pattern id="af-bits" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="6.3" height="6.3" rx=".8" fill="#000c1c" opacity=".42"/></pattern>
+    <radialGradient id="af-aura"><stop stop-color="#2788fa" stop-opacity=".32"/><stop offset="1" stop-color="#1373e6" stop-opacity="0"/></radialGradient>
+  </defs>`;
+  // Memory is drawn as banks with address pins, separate from the computing arrays.
+  function chip(w,h,color) {
+    const x=-w/2, y=-h/2;
+    return box(x+3,y+8,w,h,9,'#04101f')+box(x,y+5,w,h,8,'#071928',color,'stroke-opacity=".38"')+
+      box(x,y,w,h,8,'url(#af-cover)',color,'stroke-width="1.3" stroke-opacity=".7"')+
+      path(`M${x+8} ${y+2}h${w-16}`,color,1.5,'opacity=".5"')+
+      disk(x+8,y+8,2,color)+disk(-x-8,-y-8,1.8,color,'opacity=".6"');
+  }
+  function bank(name,cap,color) {
+    return box(-56,-37,112,77,0,'url(#af-pins)')+chip(142,60,color)+
+      txt(0,-3,name,24,color,'middle',720)+txt(0,19,cap,18,'#deecfa');
+  }
+  function cells(x,y,n,c,w,h,gap=4) {
+    return rep(n,i=>g(x+i*(w+gap),y,
+      box(0,0,w,h,2.5,'#061729',c,'stroke-opacity=".38"')+
+      box(3,3,w-6,h-6,1,c,'none',`opacity="${.3+i%3*.1}"`)+
+      box(3,3,w-6,h-6,0,'url(#af-bits)')+path(`M4 4H${w-4}`,c,1.4)));
+  }
+  function store(){
+    return box(-85,-31,164,69,7,'#04101d')+box(72,-21,20,44,0,'#655333')+
+      rep(9,i=>box(77,-19+i*4.7,14,2.8,0,gold))+
+      box(-89,-34,166,66,7,'#11414b','#4ea9ad')+
+      disk(-80,0,6,'#041c28','stroke="#84b2b8" stroke-width="2"')+
+      box(-68,-23,79,45,4,'#0b2034','#487083')+txt(-28,7,'SSD',23,'#d3f6ff','middle',700)+
+      cells(17,-21,2,sky,24,41,3);
+  }
+  // A voxel array for the matrix unit, parallel arithmetic lanes for Vector.
+  function cube(){
+    const face=(transform,shade,c)=>`<g transform="${transform}">${box(0,0,66,66,2,shade)}${rep(36,i=>{
+      const x=i%6*11, y=Math.floor(i/6)*11;
+      return box(x+.8,y+.8,9.3,9.3,.95,c,'none',`opacity="${.45+((i*7)%11)*.033}"`)+
+             path(`M${x+1} ${y+9}v-8h8`,'#d9faff',.7,'opacity=".7"');
+    })}</g>`;
+    return disk(0,-4,114,'url(#af-aura)')+shape('M-66 37L0 69 66 37 0 4Z','#051327')+
+      face('matrix(1 .48 -1 .48 0 -69)','#175b9b','#8aefff')+
+      face('matrix(1 .48 0 .9 -66 -37.32)','#103275','#329dff')+
+      face('matrix(1 -.48 0 .9 0 -5.64)','#111f59','#7475fd')+
+      path('M-66 -37L0 -69 66 -37V22L0 54 -66 22ZM-66 -37L0 -5 66 -37M0 -5V54','#a8ebff',1.5)+
+      `<g data-fire="cube">${shape('M-66 -37L0 -5 66 -37V-25L0 7 -66 -25Z','#e1feff')}</g>`;
+  }
+  function vector(){
+    return chip(276,103,mint)+txt(-79,-5,'Vector',25,mint,'middle',720)+txt(-79,21,'向量运算',17)+
+      rep(4,i=>g(-16,-38+20*i,
+        box(0,0,136,16,3,'#081f29','#296c70')+rep(6,j=>box(4+j*16,3,12,10,1.8,mint,'none',`opacity="${.35+(i+j)%4*.16}"`))+
+        shape('M106 3L117 8 106 13ZM115 3L126 8 115 13Z',mint)))+
+      `<g data-fire="vec">${box(-12,-35,11,70,3,'#e5fff7')}</g>`;
+  }
+  function drawing(m) {
+    const W=m?500:1000,H=m?628:550;
+    const onchip=mode==='ub';
+    const nodes=[],wires=[],notes=[];
+    const node=(x,y,name,s,scale=1)=>nodes.push(g(x,y,s,scale,`data-node="${name}"`));
+    const wire=(key,d,c,stage,a=0,b=1)=>wires.push({key,d,c,stage,a,b});
+    // Two layouts preserve readable type and the same six steps on small screens.
+    const board=box(0,0,W,H,0,'url(#af-board)')+box(0,0,W,H,0,'url(#af-dots)')+
+      box(39,m?118:150,W-78,22,0,'url(#af-pins)')+box(39,H-38,W-78,26,0,'url(#af-pins)')+
+      box(m?11:24,m?128:158,W-(m?22:48),H-(m?153:183),19,'#06121e','#39546a','stroke-width="2"')+
+      box(m?16:29,m?132:162,W-(m?32:58),H-(m?162:192),15,'url(#af-die)','#487187')+
+      box(m?16:29,m?132:162,W-(m?32:58),H-(m?162:192),15,'url(#af-dots)')+
+      rep(2,i=>rep(2,j=>disk(i?W-(m?26:42):(m?26:42),j?H-42:(m?144:174),3,'#102335','stroke="#7192a9"')))+
+      rep(4,i=>path(m?`M25 ${358+i*9}h${15+i*4}l12 12`:`M${561+i*10} 501v-${19+i*10}l24 -24v-33`,'#325670',1.2))+
+      rep(4,i=>path(m?`M${417+i*10} 583v-${12+i*10}l-10 -10v-8`:`M${940-i*9} 496v-${12+i*8}l-14 -14v-20`,'#325670',1.3))+
+      txt(m?35:57,m?157:187,'AI CORE',m?17:19,'#b0cbe7','start',750,'letter-spacing="1.6"')+
+      txt(m?137:227,m?157:187,'MTE · 搬运',m?17:18,'#bccee1','start')+
+      txt(m?250:471,m?587:187,'Scalar · 地址与循环',18,'#bccee1');
+    node(m?75:119,m?46:60,'ssd',store(),m ? .68 : 1);
+    const gmW=m?303:662,gmX=m?326:620;
+    node(gmX,m?45:60,'gm',box(-gmW/2+14,-39,gmW-28,80,0,'url(#af-pins)')+
+      chip(gmW,62,sky)+txt(-gmW/2+18,-2,'GM · 全局内存',m?20:22,'#e6f4ff','start',700)+
+      txt(-gmW/2+18,21,'L2 缓存  4 MiB',m?17:18,'#bad6eb','start')+
+      cells(-gmW/2+(m?170:202),-21,m?4:11,sky,m?26:36,42));
+    const l1W=m?197:310;
+    node(m?125:206,m?204:240,'l1',chip(l1W,m?51:61,sky)+
+      txt(-l1W/2+16,7,'L1',m?21:24,sky,'start',750)+txt(-l1W/2+54,7,'1 MiB',m?18:19,'#e4f2ff','start')+
+      cells(-l1W/2+(m?112:137),-17,m?3:6,sky,21,34));
+    node(m?73:122,m?300:342,'a',bank('L0A','64 KiB',sky),m ? .76 : 1);
+    node(m?191:290,m?300:342,'b',bank('L0B','64 KiB',indigo),m ? .76 : 1);
+    node(m?130:206,m?413:449,'cube',cube(),m ? .87 : .93);
+    notes.push(txt(m?35:86,m?475:454,'Cube',m?22:25,sky,m?'start':'middle',750));
+    if(!m)notes.push(txt(86,480,'矩阵乘加',17));
+    node(m?130:466,m?531:446,'c',bank('L0C','128 KiB',sky),m ? .84 : 1);
+    const fx=m?343:466,fy=m?531:240;
+    node(fx,fy,'fix',chip(149,58,sky)+txt(0,-3,'Fixpipe',22,sky,'middle',720)+txt(0,19,'输出转换',17),m ? .9 : 1);
+    const ubW=m?209:321;
+    node(m?370:784,m?205:241,'ub',chip(ubW,m?65:76,mint)+
+      txt(-ubW/2+16,-4,'UB',m?24:26,mint,'start',730)+txt(-ubW/2+16,20,'248 KiB',m?17:19,'#eafff7','start')+
+      cells(-ubW/2+(m?91:111),-21,m?4:6,mint,m?22:28,43)+
+      box(-ubW/2+(m?91:111),-21,m?48:60,43,2,mint,mint,'data-fire="slot"'));
+    node(m?382:784,m?413:439,'vec',vector(),m ? .68 : 1);
+    // Timing fractions indicate presentation order, not device timings.
+    wire('fetch',m?'M139 46H172':'M211 60H285',sky,0);
+    wire('in',m?'M194 81V90Q194 102 182 102H137Q125 102 125 114V174':'M315 99V117Q315 130 302 130H210Q196 130 196 144V205',sky,1,0,.48);
+    wire('input',m?'M73 235V270':'M122 278V304',sky,1,.46,1);
+    wire('weight',m?'M191 235V270':'M290 278V304',indigo,1,.46,1);
+    wire('x',m?'M73 330V355L103 370':'M122 380V392L162 411',sky,2,0,.5);
+    wire('w',m?'M191 330V355L160 370':'M290 380V392L251 411',indigo,2,0,.5);
+    wire('sum',m?'M130 463V496':'M272 446H391',sky,2,.45,1);
+    wire('out',m?'M193 531H270':'M466 406V279',sky,3,0,.33);
+    wire('fix',m?'M343 502V484Q343 475 334 475H276Q260 475 260 459V267Q260 255 271 255H290V246':'M545 240H618',sky,3,.32,.55);
+    wire('reconstruct',m?'M356 245V371':'M735 287V382',mint,3,.52,.76);
+    wire('up',m?'M433 373V248':'M865 384V291',mint,3,.74,1);
+    if(!onchip){
+      wire('write',m?'M309 172V85':'M685 199V101',gold,4,0,.5);
+      wire('read',m?'M389 84V168':'M808 100V198',gold,4,.51,1);
+    }
+    wire('gate',m?'M468 82V168':'M929 100V198',purple,5,0,.47);
+    wire('mul',m?'M356 245V371':'M735 287V382',mint,5,.47,1);
+    notes.push(txt(m?65:109,m?260:298,'输入',m?16:17,sky,'end'),
+               txt(m?183:276,m?260:298,'权重',m?16:17,indigo,'end'),
+               txt(m?457:914,m?111:137,'Gate',m?16:18,purple,'end',620),
+               txt(m?340:720,m?329:338,'取数',m?16:17,mint,'end'),
+               txt(m?419:850,m?329:338,'Up',18,mint,'end',700));
+    if(m) {
+      notes.push(txt(272,355,'转',16,sky,'start'),txt(272,376,'换',16,sky,'start'));
+    } else {
+      notes.push(txt(330,430,'部分和',17,sky),txt(484,346,'累加结果',17,sky,'start'));
+    }
+    if(onchip){
+      notes.push(g(m?332:722,m?121:137,
+        box(m?-72:-112,-23,m?144:224,46,9,'#0c3a39','#267b6e')+
+        txt(0,6,m?'Up 留在 UB':'Up 保留在片上',m?18:20,mint,'middle',650)));
+    } else {
+      for(const [i,label] of ['写','读'].entries()){
+        const x=(m?299:670)+i*(m?80:123);
+        notes.push(txt(x,m?108:130,label+' 80',m?17:19,gold,'end',650),
+                   txt(x,m?127:150,'KiB',m?15:16,gold,'end',500));
+      }
+    }
+    const gmMetric=onchip?'0 KiB':'160 KiB';
+    const amount=panel.querySelector('.af-amount b');
+    amount.textContent=gmMetric;
+    amount.style.color=onchip?mint:gold;
+    // The last step shares a lane with reconstruction, so only paint its moving packet.
+    const routes=wires.filter(r=>r.key!=='mul').map(({d,c,key})=>
+      path(d,'#061522',8)+path(d,c,2.6,'opacity=".72"')+
+      `<g data-tip="${key}">${shape('M-10 -6L2 0 -10 6 -7 0Z',c)}</g>`).join('');
+    svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+    svg.innerHTML=`<title>310B4 上的 Up 投影 · ${onchip?'UB 内复用':'GM 往返'}</title>
+      <desc>SSD 到 GM，MTE 经 L1 向 L0A、L0B 送入操作数；Cube 在 L0C 累加，Fixpipe 输出到 UB，Vector 还原后${handoff[mode]}</desc>
+      <style>text.af-label {font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}</style>
+      ${defs}${board}${routes}${nodes.join('')}${notes.join('')}
+      ${wires.map(({d,c,key})=>`<g data-signal="${key}">
+        ${path(d,c,9,'stroke-linecap="round" opacity=".26"')}
+        ${path(d,c,4,'stroke-linecap="round"')}
+        <g data-tile="" stroke-dasharray="none">
+          ${disk(0,0,15,c,'opacity=".19"')}${box(-8,-8,16,16,3,'#082340',c,'stroke-width="2"')}
+          ${rep(4,i=>box(-5.5+i%2*6.5,-5.5+Math.floor(i/2)*6.5,4.5,4.5,.6,i===0?'#fff':c))}
+        </g>
+      </g>`).join('')}`;
+    for (const t of svg.querySelectorAll('text'))t.classList.add('af-label');
+    for (const route of wires) {
+      const group=svg.querySelector('[data-signal="'+route.key+'"]');
+      const line=group.firstElementChild, length=line.getTotalLength();
+      const tip=svg.querySelector('[data-tip="'+route.key+'"]');
+      if(tip){
+        const p=line.getPointAtLength(length), q=line.getPointAtLength(length-1);
+        tip.setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${Math.atan2(p.y-q.y,p.x-q.x)*180/Math.PI})`);
+      }
+      route.group=group;
+      route.length=length;
+      route.line=line;
+      route.tile=group.lastElementChild;
+    }
+    return wires;
+  }
+  const groups=[['ssd','gm'], ['gm','l1','a','b'], ['a','b','cube','c'], ['c','fix','ub','vec'], ['ub','gm'], ['ub','vec','gm']];
+  let routes,glow;
+  function paint(){
+    bars[step].style.transform='scaleX('+progress+')';
+    // Packets traverse each directed path. Short lanes pulse multiple times per stage.
+    for (const r of routes) {
+      const local=(progress-r.a)/(r.b-r.a);
+      const active=r.stage===step && local>=0 && local<1;
+      if(!active) {
+        if(!r.off) r.group.setAttribute('opacity','0');
+        r.off=true;
+        continue;
+      }
+      r.off=false;
+      const k=local*Math.ceil((r.b-r.a)*3)%1;
+      const n=Math.min(22,r.length*.36);
+      const pos=r.line.getPointAtLength(r.length*k);
+      r.tile.setAttribute('transform',`translate(${pos.x} ${pos.y})`);
+      r.group.setAttribute('opacity',Math.min(k*12,1,(1-k)*12));
+      r.group.setAttribute('stroke-dasharray',n+' '+(r.length+n));
+      r.group.setAttribute('stroke-dashoffset',n-r.length*k);
+    }
+    const pulse=(Math.sin(4*Math.PI*progress)+1)/2;
+    glow.cube.setAttribute('transform','translate(0 '+(progress*3%1)*46+')');
+    glow.cube.setAttribute('opacity',step===2 ? .85 : 0);
+    glow.vec.setAttribute('transform','translate('+(progress*3%1)*80+' 0)');
+    glow.vec.setAttribute('opacity',step===5 || (step===3 && progress>.55) ? .9 : 0);
+    glow.slot.setAttribute('opacity',step===4 && mode==='ub' ? .35+.6*pulse : 0);
+  }
+  function show(){
+    const active=mode==='ub'&&step===4?['ub']:groups[step];
+    for(const node of svg.querySelectorAll('[data-node]')){
+      node.setAttribute('opacity',active.includes(node.dataset.node)?1:.81);
+      if(active.includes(node.dataset.node))node.setAttribute('style','filter:drop-shadow(0 0 7px '+(step===4&&mode==='gm'?'#ffb74775':'#47bdff66')+')');
+      else node.removeAttribute('style');
+    }
+    tabs.forEach((tab,i)=>{
+      if(i===step)tab.setAttribute('aria-current','step');else tab.removeAttribute('aria-current');
+      bars[i].style.transform='scaleX('+(i<step?1:0)+')';
+    });
+    panel.querySelector('.af-count').textContent='0'+(step+1)+' / 06';
+    panel.querySelector('.af-explain').textContent=step===4?handoff[mode]:descriptions[step];
+    paint();
+  }
+  function layout(){
+    small=panel.clientWidth<=600;
+    routes=drawing(small);
+    glow=Object.fromEntries([...svg.querySelectorAll('[data-fire]')].map(el=>[el.dataset.fire,el]));
+    show();
+  }
+  function tick(time){
+    if(previous)progress+=Math.min(100,time-previous)/durations[step];
+    previous=time;
+    if(progress>=1){
+      if(step===5){progress=1;playing=false;finished=true;paint();sync();return}
+      step++;progress=0;show();
+    }else paint();
+    frame=requestAnimationFrame(tick);
+  }
+  function sync(){
+    cancelAnimationFrame(frame);
+    previous=0;
+    const label=finished?'重新播放':playing?'暂停':'播放';
+    play.setAttribute('aria-label',label);
+    play.title=label;
+    play.innerHTML='<svg width="19" height="19" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">'+
+      (finished?'<path fill="none" stroke="currentColor" stroke-width="2" d="M3 9a7 7 0 1 1 1 5M3 3v6h6"/>':
+       playing?'<path d="M5 3h3.5v14H5zm7 0h3.5v14H12z"/>':'<path d="M5 2l13 8-13 8z"/>')+'</svg>';
+    if(visible&&playing&&!document.hidden)frame=requestAnimationFrame(tick);
+  }
+  play.addEventListener('click',()=>{
+    if(finished){finished=false;step=0;progress=0;show()}
+    playing=!playing;sync();
+  });
+  tabs.forEach((tab,i)=>tab.addEventListener('click',()=>{
+    step=i;progress=.2;finished=false;playing=false;show();sync();
+  }));
+  const buttons=panel.querySelectorAll('[data-mode]');
+  buttons.forEach(btn=>btn.addEventListener('click',()=>{
+    mode=btn.dataset.mode;
+    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+    step=4;progress=.08;finished=false;playing=!reduced.matches;layout();sync();
+  }));
+  layout();sync();
+  new ResizeObserver(()=>{if((panel.clientWidth<=600)!==small)layout()}).observe(panel);
+  new IntersectionObserver(([entry])=>{visible=entry.intersectionRatio>=.3;sync()},{threshold:[0,.3]}).observe(svg);
+  document.addEventListener('visibilitychange',sync);
+  reduced.addEventListener('change',()=>{if(reduced.matches){playing=false;sync()}});
+})();
+</script>
+</div>
+```
