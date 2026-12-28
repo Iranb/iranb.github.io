@@ -1,0 +1,128 @@
+```{=html}
+<div id="timings" role="group" aria-label="56 条请求逐条对照" hidden>
+  <style>
+  #timings{--rate:#006d60;--warm:#b0520d;--line:#dfe6eb;--ink:#122f46;--muted:#526578;color-scheme:light;
+    padding:clamp(.8rem,2vw,1.35rem);border:1px solid #d3dee8;border-radius:15px;background:white;color:var(--ink);
+    font:normal .89rem/1.65 system-ui,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums;margin:1.4rem 0 1rem}
+  #timings .request-head,#timings .key,#timings .picker{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem 1rem}
+  #timings .request-head{justify-content:space-between}
+  #timings .request-head strong{font-size:1.08rem}
+  #timings .key span:before{content:"";display:inline-block;margin-right:.38rem;border-radius:100%;width:.57rem;height:.57rem;background:var(--rate)}
+  #timings .key span+span:before{background:white;border:2px solid var(--warm);border-radius:1px}
+  #timings svg{display:block;width:100%;height:232px;max-width:none;cursor:crosshair;touch-action:pan-y;user-select:none}
+  #timings .picker{color:var(--muted);flex-wrap:nowrap}
+  #timings input{min-width:50px;flex:1;accent-color:var(--rate);cursor:pointer}
+  #timings button{background:#fff;color:var(--ink);border:1px solid #b8c8d5;border-radius:6px;padding:.25rem .6rem;font:inherit;cursor:pointer}
+  #timings button:disabled{opacity:.45;cursor:auto}
+  #timings output{display:block;background:#f1f7f8;border-radius:8px;padding:.75rem 1rem;margin-top:.85rem}
+  #timings output .req-nums > b{color:var(--rate)}
+  #timings output .req-part b{color:var(--warm)}
+  #timings .req-nums{font-size:1.04rem;margin-top:.12rem}
+  #timings .req-note{color:var(--muted)}
+  #timings output .req-part{display:inline-block}
+  @media(max-width:490px){
+    #timings output{padding:.7rem .8rem}
+    #timings .req-nums{font-size:.93rem}
+    #timings output .req-part{display:block}
+  }
+  </style>
+  <div class="request-head">
+    <strong>每个点对应一条请求</strong>
+    <div class="key"><span>首词后</span><span>计入预填充</span></div>
+  </div>
+  <svg role="img" aria-label="按请求次序比较两种计时。首词后 56 条全过 10 token/s，计入预填充后 49 条过线。第 35、36 条差值最大。"></svg>
+  <div class="picker">
+    <button type="button" aria-label="上一条请求">←</button>
+    <input type="range" min="1" max="56" value="36" aria-label="选择请求编号">
+    <button type="button" aria-label="下一条请求">→</button>
+  </div>
+  <output aria-live="polite" aria-atomic="true"></output>
+</div>
+<script>
+(async () => {
+  const root = document.getElementById('timings');
+  const svg = root.querySelector('svg');
+  const slider = root.querySelector('input');
+  const [prev, next] = root.querySelectorAll('button');
+  const detail = root.querySelector('output');
+  // Only the five predefined group labels are nonnumeric. No field contains commas.
+  const response = await fetch('data/310b4-sve56.csv');
+  if (!response.ok) return;
+  const rows = (await response.text()).trim().split(/\r?\n/).slice(1).map(line => {
+    const [number,group,input,budget,n,first,seconds,decode,warm,stop] = line.split(',');
+    return {number,group,input,budget,n:+n,first:+first,decode:+decode,warm:+warm,stop:+stop};
+  });
+  if (rows.length !== 56 || rows.some(r => !Number.isFinite(r.warm+r.decode))) return;
+  slider.max = rows.length;
+  root.hidden = false;
+  let left, span, mark;
+  const y = value => 22 + (13-value)*20;
+  const x = i => left + span*(i+.5)/rows.length;
+  function el(name,attrs,text=''){
+    const node=document.createElementNS(svg.namespaceURI,name);
+    Object.entries(attrs).forEach(([key,v])=>node.setAttribute(key,v));
+    node.textContent=text;
+    svg.append(node);
+    return node;
+  }
+  function draw(){
+    const w=svg.clientWidth;
+    left=28; span=w-left-10;
+    if (span<1) return;
+    svg.replaceChildren();
+    const tick = {fill:'var(--muted)','font-size':12};
+    const line = (x1,y1,x2,y2,style) => el('line',{x1,y1,x2,y2,...style});
+    mark=el('rect',{y:19,height:184,rx:3,fill:'#ddedf3',width:Math.max(6,span/rows.length)});
+    el('text',{x:0,y:14,...tick},'token/s');
+    for (const v of [4,6,8,10,12]){
+      el('text',{x:20,y:y(v)+4,'text-anchor':'end',...tick},v);
+      line(left,y(v),w-6,y(v),v===10?{stroke:'#577387','stroke-dasharray':'4 3'}:{stroke:'var(--line)'});
+    }
+    const r=Math.min(span/rows.length*.40,3.6);
+    rows.forEach((row,i)=>{
+      const top=y(row.decode), bottom=y(row.warm);
+      line(x(i),top,x(i),bottom,{stroke:'#adc4cd','stroke-width':1.6});
+      el('rect',{x:x(i)-r*.75,y:bottom-r*.75,width:1.5*r,height:1.5*r,stroke:'var(--warm)','stroke-width':1.3,fill:'white'});
+      el('circle',{cx:x(i),cy:top,r,fill:'var(--rate)'});
+      if ([1,10,20,30,40,50,56].includes(i+1)) el('text',{x:x(i),y:223,'text-anchor':'middle',...tick},i+1);
+    });
+    select(+slider.value);
+  }
+  function select(value){
+    slider.value = value;
+    const i = +slider.value-1;
+    const row = rows[i];
+    prev.disabled = !i;
+    next.disabled = i===rows.length-1;
+    mark.setAttribute('x',x(i)-Number(mark.getAttribute('width'))/2);
+    const id = '第 '+row.number+' 条 · '+row.group;
+    slider.setAttribute('aria-valuetext',id);
+    detail.replaceChildren();
+    const name = document.createElement('strong');
+    name.textContent=id+'　';
+    const part=document.createElement('span');
+    part.className='req-part';
+    part.textContent='输入 '+row.input+'，输出 '+(row.n+1)+' 个词元';
+    name.append(part);
+    const nums=document.createElement('div');
+    nums.className='req-nums';
+    nums.innerHTML='首词后 <b>'+row.decode.toFixed(2)+'</b>　<span class="req-part">含预填充 <b>'+row.warm.toFixed(2)+'</b> token/s</span>';
+    const note=document.createElement('div');
+    note.className='req-note';
+    note.textContent='等首词 '+row.first.toFixed(2)+' 秒 · '+(row.stop?'自然结束':'达到 '+row.budget+' 个词元的上限');
+    detail.append(name,nums,note);
+  }
+  function pick(ev){
+    const offset=ev.clientX-svg.getBoundingClientRect().left-left;
+    select(1+Math.floor(offset*rows.length/span));
+  }
+  prev.onclick=()=>select(+slider.value-1);
+  next.onclick=()=>select(+slider.value+1);
+  svg.addEventListener('pointerdown',pick);
+  svg.addEventListener('pointermove',ev=>{if(ev.buttons===1) pick(ev)});
+  slider.oninput=()=>select(+slider.value);
+  draw();
+  new ResizeObserver(draw).observe(svg);
+})().catch(() => {document.getElementById('timings').hidden=true;});
+</script>
+```

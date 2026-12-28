@@ -1,0 +1,117 @@
+```{=html}
+<style>
+#notebook{--ink:#11675d;--gold:#864207;--loss:#ab392f;--edge:var(--bs-border-color,#dee2e6);--focus:#098b80;line-height:1.8}
+body.quarto-dark #notebook{--ink:#77dfd0;--gold:#ffd591;--loss:#ffb0ab;--focus:#75dfcc}
+#notebook [hidden]{display:none!important}
+#notebook :is(.entry,h2){scroll-margin-top:6.2rem}
+#notebook .shelf ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));margin:1rem 0;padding:0;gap:.55rem}
+#notebook .shelf a,#notebook .back,#notebook .forward{display:inline-block;font-size:.88rem;color:var(--ink);text-decoration:underline;text-underline-offset:.26em;text-decoration-thickness:1px}
+#notebook .shelf li{margin:0}
+#notebook .shelf a{display:block;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid transparent;border-radius:.45rem;font-variant-numeric:tabular-nums;padding:.42rem .7rem;text-decoration:none}
+#notebook .shelf a:is(:focus,:hover){border-color:currentColor}
+#notebook .tools{padding:1rem;border:1px solid var(--edge);border-radius:.6rem;margin:1rem 0;font-size:.92rem}
+#notebook .controls{display:flex;gap:.7rem;align-items:end;flex-wrap:wrap}
+#notebook .controls label{font-size:.85rem;flex:1 0 5.7rem;min-width:0}
+#notebook .controls label:first-child{flex:4 1 13.5rem}
+#notebook .controls :is(select,input,button){display:block;color:inherit;background:var(--bs-body-bg);border:1px solid var(--edge);font:inherit;font-size:1rem;line-height:1.3;height:2.6rem;min-width:0;width:100%;border-radius:.35rem;padding:.42rem .52rem}
+#notebook .controls button{color:var(--ink);border-color:currentColor;font-size:.85rem;white-space:nowrap;width:auto;padding-inline:.95rem}
+#notebook .controls :is(button,select){cursor:pointer}
+#notebook .controls :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#notebook output{display:block;margin-top:.65rem;font-variant-numeric:tabular-nums}
+#notebook .jump{margin-left:.7rem;color:var(--ink)}
+#notebook section:not(#find){margin-top:2.5rem}
+#notebook .table{table-layout:fixed;font-size:.93rem;line-height:1.76;overflow-wrap:anywhere;width:100%}
+#notebook colgroup{display:none}
+#notebook :is(th,td){background:none;box-shadow:none;vertical-align:top;padding:.9rem .5rem;color:inherit;border-color:var(--edge)}
+#notebook :is(th,td):first-child{width:4.25rem;padding-left:.1rem}
+#notebook :is(th,td):nth-child(2){width:24%}
+#notebook :is(th,td):last-child{padding-right:0}
+#notebook .entry,#notebook .day{display:block;font-family:ui-monospace,monospace;font-size:.88rem}
+#notebook .entry{font-weight:600;text-decoration:none;color:var(--ink)}
+#notebook .entry:before{content:"#"}
+#notebook .entry:is(:hover,:focus){text-decoration:underline}
+#notebook tr:has(.entry:target){background:color-mix(in srgb,var(--ink) 8%,transparent);box-shadow:-3px 0 var(--focus)}
+#notebook .day{font-size:.78rem;opacity:.85}
+#notebook .verdict{display:block;width:fit-content;margin:.06rem 0 .4rem;font-size:.78rem;font-weight:600;line-height:1.8;padding:0 .56rem;border-radius:.28rem;background:color-mix(in srgb,currentColor 9%,transparent)}
+#notebook .loss{color:var(--loss)}
+#notebook .keep{color:var(--ink)}
+#notebook .limit{color:var(--gold)}
+@media(max-width:767px){
+ #notebook .controls label:first-child{flex:1 1 100%}
+ #notebook .shelf ul{grid-template-columns:1fr 1fr;gap:.3rem}
+ #notebook .shelf a{padding:.42rem;font-size:.82rem}
+ #notebook .table,#notebook .table tbody{display:block;overflow:visible}
+ #notebook .table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #notebook .table tr{display:grid;grid-template-columns:3.6rem 1fr;gap:.65rem .35rem;padding:1rem .15rem;border-top:1px solid var(--edge)}
+ #notebook .table tr td:nth-child(n){width:auto;border:0;padding:0}
+ #notebook .table tr td:last-child{grid-column:1/-1}
+ #notebook .verdict{display:inline-block;margin:0 .25rem 0 0}
+}
+@media print{#notebook :is(.tools,.back,.forward){display:none}#notebook .table tr{break-inside:avoid}}
+</style>
+<div class="tools" hidden>
+  <div class="controls">
+    <label>搜索记录<input type="search" placeholder="如 INT8 预填充、KV 或编号" aria-label="搜索实验记录"></label>
+    <label>日期<select name="day"><option value="">全部</option></select></label>
+    <label>判断<select name="verdict"><option value="">全部</option></select></label>
+    <button type="button">清空</button>
+  </div>
+  <output aria-live="polite"></output>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const book = document.getElementById('notebook');
+  const form = book.querySelector('.tools');
+  const search = form.querySelector('input');
+  const [date, category] = form.querySelectorAll('select');
+  const output = form.querySelector('output');
+  const rows = [...book.querySelectorAll('tbody tr')].map(row => ({
+    row, day: row.querySelector('.day').textContent,
+    label: row.querySelector('.verdict').textContent,
+    id: row.querySelector('.entry').id,
+    text: row.textContent.toLowerCase()
+  }));
+  if (!rows.length) return;
+  const chapters = [...book.querySelectorAll('section')].filter(s => s.querySelector('.entry'));
+  const options = (select, key) => {
+    for (const name of new Set(rows.map(r => r[key]))) select.add(new Option(name,name));
+  };
+  options(date,'day');
+  options(category,'label');
+  function show() {
+    const words = search.value.trim().toLowerCase().replace(/^#(?=\d)/,'').split(/\s+/);
+    const found = rows.filter(r => {
+      r.row.hidden = (date.value && r.day !== date.value) || (category.value && r.label !== category.value)
+        || !words.every(w => r.text.includes(w));
+      return !r.row.hidden;
+    });
+    for (const s of chapters) s.hidden = !s.querySelector('tbody tr:not([hidden])');
+    output.textContent = found.length ? '显示 ' + found.length + ' / ' + rows.length + ' 条记录' : '没有匹配结果，请调整关键词或清空筛选。';
+    if (found.length && found.length < rows.length) {
+      const link = document.createElement('a');
+      link.className = 'jump';
+      link.href = '#' + found[0].id;
+      link.textContent = '跳到首条结果 ↓';
+      output.append(link);
+    }
+  }
+  function reset() {
+    search.value = date.value = category.value = '';
+    show();
+  }
+  form.addEventListener('input', show);
+  form.querySelector('button').addEventListener('click', () => { reset(); search.focus(); });
+  // A direct link to a chapter or row must work even when a filter hid its target.
+  book.addEventListener('click', ev => {
+    const link = ev.target.closest('a');
+    if (link?.hash && link.pathname === location.pathname && document.getElementById(link.hash.slice(1))?.closest('[hidden]')) reset();
+  });
+  window.addEventListener('hashchange', () => {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target?.closest('[hidden]')) { reset(); target.scrollIntoView(); }
+  });
+  form.hidden = false;
+  show();
+});
+</script>
+```

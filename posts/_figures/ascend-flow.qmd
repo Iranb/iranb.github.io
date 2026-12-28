@@ -91,7 +91,7 @@
 <div class="af-top">
   <div class="af-title">
     <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/><path d="M9 1v3m6-3v3m-6 16v3m6-3v3M1 9h3m-3 6h3m16-6h3m-3 6h3"/></svg>
-    Ascend 310B4
+    310B4 · INT8 · 12/24
   </div>
   <span class="af-amount">Up ⇄ GM 每块 <b>0 KiB</b></span>
   <div class="af-modes" role="group" aria-label="切换 Up 分块的暂存方式">
@@ -107,7 +107,7 @@
 <div class="af-info">
   <span class="af-count"></span><div class="af-explain" role="status" aria-live="polite"></div>
 </div>
-<noscript><style>#ascend-flow :is(.af-info,.af-steps,.af-top,.af-screen){display:none}</style>本轮解码实测 3.6233 token/s。启用 JavaScript 可播放数据流动画，或展开下表查看各级数据。</noscript>
+<noscript><style>#ascend-flow :is(.af-info,.af-steps,.af-top,.af-screen){display:none}</style>12 月 24 日 INT8 版解码实测 3.6233 token/s。启用 JavaScript 可播放数据流动画，或展开下表查看各级数据。</noscript>
 <details class="af-meters">
   <summary>整板实测与读盘限制</summary>
   <div class="af-data">
@@ -398,8 +398,8 @@
       path(d,c,2.4,'opacity=".72"')+
       `<g data-tip="${key}">${shape('M-10 -5.5L2 0 -10 5.5 -7 0Z',c)}</g>`).join('');
     svg.setAttribute('viewBox',`0 ${m?-50:0} ${W} ${H}`);
-    svg.innerHTML=`<title>310B4 上的 Up 投影 · ${onchip?'UB 内复用':'模拟 GM 往返'}</title>
-      <desc id="af-description">本轮 3.6233 token/s。SSD 读 2.895 GB/s，写 0，AI Core 平均利用率 71.5%。解码速度按同盘顺序读估算上限为 4.20 token/s，PCIe 单向理论带宽为 3.938 GB/s，DDR 理论带宽为 25.6 GB/s。片上标注列出内核用量和总容量。输入从 GM 经 L1 到 L0A。权重经 UB 解包后进入 L1 和 L0B。Cube 在 L0C 累加，Fixpipe 送入 UB。${handoff[mode]}</desc>
+    svg.innerHTML=`<title>310B4 · 12 月 24 日 INT8 版 Up 投影 · ${onchip?'UB 内复用':'模拟 GM 往返'}</title>
+      <desc id="af-description">12 月 24 日 INT8 版 3.6233 token/s。SSD 读 2.895 GB/s，写 0，AI Core 平均利用率 71.5%。解码速度按同盘顺序读估算上限为 4.20 token/s，PCIe 单向理论带宽为 3.938 GB/s，DDR 理论带宽为 25.6 GB/s。片上标注列出内核用量和总容量。输入从 GM 经 L1 到 L0A。权重经 UB 解包后进入 L1 和 L0B。Cube 在 L0C 累加，Fixpipe 送入 UB。${handoff[mode]}</desc>
       <style>text.af-label {font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;white-space:pre}</style>
       ${board}${routes}${nodes.join('')}${notes.join('')}
       ${wires.map(({d,c,key})=>`<g data-signal="${key}">
