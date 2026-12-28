@@ -1,5 +1,5 @@
 ```{=html}
-<div id="ascend-flow" role="group" aria-label="昇腾 310B4 解码实测与 Up 投影数据流">
+<div id="ascend-flow" role="group" aria-label="昇腾 310B4 的两种解码数据流与实测速率">
 <style>
 #ascend-flow {
   --ink:#152e48;--note:#50647b;--line:#dce5ee;--blue:#125eaa;--teal:#006e60;--amber:#995000;
@@ -87,19 +87,39 @@
  #ascend-flow .af-screen {break-inside:avoid}
  #ascend-flow .af-steps,#ascend-flow .af-info {display:none}
 }
+#ascend-flow .af-versions {display:flex;align-items:center;gap:4px;border-radius:10px;padding:4px;background:#edf3f8}
+#ascend-flow .af-versions button {padding:0 13px;min-height:37px;gap:.42em;white-space:nowrap;scroll-margin-top:9rem}
+#ascend-flow .af-versions [aria-pressed="true"] {color:#125eaa;background:white;font-weight:700;box-shadow:0 1px 4px #1e49752e}
+#ascend-flow .af-versions [data-version="int8"][aria-pressed="true"] {color:var(--amber)}
+#ascend-flow .af-old-controls {padding-block:8px;background:#fafcfe}
+#ascend-flow .af-old-controls .af-amount {font-weight:600}
+@container(max-width:665px){
+ #ascend-flow .af-versions {flex:1 1 100%}
+ #ascend-flow .af-versions button {flex:1;padding:0 2px}
+ #ascend-flow .af-top .af-amount {white-space:normal}
+}
+@container(max-width:390px){
+ #ascend-flow .af-versions button {flex-direction:column;gap:3px;padding-block:5px}
+}
 </style>
 <div class="af-top">
   <div class="af-title">
     <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/><path d="M9 1v3m6-3v3m-6 16v3m6-3v3M1 9h3m-3 6h3m16-6h3m-3 6h3"/></svg>
-    310B4 · INT8 · 12/24
+    Ascend 310B4
   </div>
+  <div class="af-versions" role="group" aria-label="选择解码版本">
+    <button type="button" id="flow-resident" data-version="resident" aria-pressed="true"><span>12/27</span><span>4/3/4 位常驻</span></button>
+    <button type="button" id="flow-int8" data-version="int8" aria-pressed="false"><span>12/24</span><span>INT8 读盘</span></button>
+  </div>
+</div>
+<div class="af-top af-old-controls" hidden>
   <span class="af-amount">Up ⇄ GM 每块 <b>0 KiB</b></span>
   <div class="af-modes" role="group" aria-label="切换 Up 分块的暂存方式">
     <button type="button" data-mode="ub" aria-pressed="true">本轮 · 留在 UB</button>
     <button type="button" data-mode="gm" aria-pressed="false">对照 · 写回 GM</button>
   </div>
 </div>
-<svg class="af-screen" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 782" role="img" aria-label="64 个 token 的解码速度和 Up 数据流" aria-describedby="af-description"></svg>
+<svg class="af-screen" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 818" role="img" aria-labelledby="af-title" aria-describedby="af-description"></svg>
 <div class="af-steps">
   <button type="button" class="af-play" aria-label="播放"></button>
   <div class="af-track" role="group" aria-label="选择要查看的计算步骤"></div>
@@ -107,8 +127,61 @@
 <div class="af-info">
   <span class="af-count"></span><div class="af-explain" role="status" aria-live="polite"></div>
 </div>
-<noscript><style>#ascend-flow :is(.af-info,.af-steps,.af-top,.af-screen){display:none}</style>12 月 24 日 INT8 版解码实测 3.6233 token/s。启用 JavaScript 可播放数据流动画，或展开下表查看各级数据。</noscript>
-<details class="af-meters">
+<noscript><style>#ascend-flow :is(.af-info,.af-steps,.af-top,.af-screen){display:none}</style>12 月 27 日常驻版解码 11.65 token/s。启用 JavaScript 可播放动画和切换历史版，或展开下表查看常驻版数据。</noscript>
+<details class="af-current">
+  <summary>一次前向的 85.74 毫秒花在哪儿？</summary>
+  <div class="af-data">
+    <p><strong>2026 年 12 月 27 日，Gemma 3 4B-IT，SVE 装载版。</strong>每个词元都经过 34 层，走完 262,208 行词表。每次前向有 136 次层内矩阵提交，词表另分 5 段。下表按同一批 56 条请求的解码区间合计，含提交与等待。</p>
+    <table aria-label="本批 12046 次前向的分项平均时间">
+      <thead><tr><th scope="col">阶段</th><th scope="col">每次前向</th><th scope="col">占比</th></tr></thead>
+      <tbody>
+        <tr><td>Gate、Up</td><td>29.25 ms</td><td>34.1%</td></tr>
+        <tr><td>Down</td><td>14.82 ms</td><td>17.3%</td></tr>
+        <tr><td>QKV、O</td><td>12.82 ms</td><td>15.0%</td></tr>
+        <tr><td>词表及同步等</td><td>15.07 ms</td><td>17.6%</td></tr>
+        <tr><td>其余计算</td><td>13.78 ms</td><td>16.1%</td></tr>
+      </tbody>
+    </table>
+    <p>其余计算包括打包、结果还原、归一化、KV 注意力和嵌入查询。词表一项合并选词、流同步与计时未单列的余量。占比按各自未舍入的时间计算。</p>
+    <p><strong>85.74 ms 和 11.65 token/s 为什么不正好互为倒数？</strong>首词之后用了 1,032.823 秒，运行 12,046 次前向，平均每步 85.74 ms。其中 18 次只判断了结束标记。真正输出 12,028 个词元，折合每个 85.87 ms。10 token/s 是本次目标。</p>
+    <p>一次装载 19.30 秒。56 条全部计入预填充，合计 11.09 token/s。再计入加载，合计 10.90 token/s。最低可用内存采样 1,202 MiB。全程未触发层内完成标记的超时回退。</p>
+  </div>
+</details>
+<details class="af-current">
+  <summary>箭头上的速率、缓存用量和利用率怎么算？</summary>
+  <div class="af-data">
+    <p><strong>读图时分开看三种数字。</strong>速度栏是解码实测与目标。DDR 用采样值折算并列出理论带宽。片上箭头给出逻辑均速，只有做过单独搬运测试的通道才附参考值。</p>
+    <p><strong>整板采样。</strong>运行请求期间约每 12 秒采一次，共 86 次，包含预填充和解码。AI Core 平均 74.6%，AI CPU 11.2%，控制 CPU 40.2%。DDR 指标平均 70.4%，以理论总带宽 25.6 GB/s 折合约 18.02 GB/s。解码进程 CPU 时间单独除以解码墙钟和 3 个可用核，得到 33.8%。这些读数不能分摊到单个 Cube、Vector 或搬运单元。</p>
+    <p><strong>磁盘读取。</strong>启动读取的原 INT8 矩阵主体约 3.88 GB。预填充与加载另计，56 条解码区间整机 NVMe 共读 13.24 MB，平均 12.82 kB/s。输入嵌入仍可能按行取数。此次归档没有逐段的磁盘写入量。</p>
+    <p><strong>矩阵数据流。</strong>把每次前向的有效搬运字节数乘以 12,046，再除以 1,032.823 秒。速率单位为十进制 GB/s，只统计列出的数据。片上重复利用、总线对齐与缓存命中会改变物理带宽。</p>
+    <table class="af-rates" aria-label="4/3/4 版矩阵路径逻辑读写均速，单位 GB/s">
+      <thead><tr><th scope="col">部件或数据</th><th scope="col">读</th><th scope="col">写</th><th scope="col">计算范围</th></tr></thead>
+      <tbody>
+        <tr><td>GM · 权重</td><td>18.728</td><td>—</td><td>4 位直送 7.033，3 位进 UB 为 11.695。只算矩阵主体。</td></tr>
+        <tr><td>GM · 激活</td><td>0.056</td><td>—</td><td>含矩阵内核搬入的填充行。和 4 位直送合计约 7.089。</td></tr>
+        <tr><td>UB · 压缩区</td><td>11.695</td><td>11.695</td><td>从 GM 搬入，供 Vector 取数。</td></tr>
+        <tr><td>Vector</td><td>11.695</td><td>15.593</td><td>3 位编码展开成 4 位，字节数乘以 4/3。</td></tr>
+        <tr><td>UB · 展开区</td><td>15.593</td><td>15.593</td><td>接收展开后的权重，再送往 L1。</td></tr>
+        <tr><td>L1</td><td>22.803</td><td>22.682</td><td>Down 分块计算会重复从 L1 读取激活。</td></tr>
+        <tr><td>L0A</td><td>22.626</td><td>0.177</td><td>送入 Cube 的激活按矩阵分块复用次数折算。</td></tr>
+        <tr><td>L0B</td><td>22.626</td><td>22.626</td><td>两条权重路径在这里汇合，都已是 4 位。</td></tr>
+        <tr><td>Fixpipe</td><td>0.119</td><td>0.119</td><td>仅计从 L0C 取出的两行 INT32 结果与层内标记，写到 GM。累加器内的部分和另计。</td></tr>
+      </tbody>
+    </table>
+    <p>“—”表示这一方向不在统计范围内。上表会在不同部件重复计算同一份数据，不能相加。两个 GM 方框分别表示权重区和结果区，共用同一套内存。</p>
+    <table aria-label="逻辑速率与本板独立搬运测试的比较">
+      <thead><tr><th scope="col">方向</th><th scope="col">逻辑 / 独测（GB/s）</th><th scope="col">占参考值</th></tr></thead>
+      <tbody>
+        <tr><td>GM → L1</td><td>7.089 / 24.696</td><td>28.71%</td></tr>
+        <tr><td>L1 → L0A</td><td>0.177 / 230.861</td><td>0.077%</td></tr>
+        <tr><td>L1 → L0B</td><td>22.626 / 121.200</td><td>18.67%</td></tr>
+      </tbody>
+    </table>
+    <p>独测参考取同一块板每次循环搬运 25 MiB 的中位速率，包含启动与同步。上表的分子按整个解码期折算，这个比例只表示相对流量。不能用它代替该部件的硬件利用率。</p>
+    <p><strong>片上用量以 Gate/Up 为例。</strong>UB 轮换三组 15 KiB 压缩输入和三组 20 KiB 展开结果，共 105 KiB。L1 有一块 20 KiB 激活和三块 20 KiB 权重，L0A 20 KiB，L0B 双缓冲 40 KiB。L0C 有四块 16 × 16 的 INT32 累加区，共 4 KiB。其他内核分块不同。容量来自这块板的 CANN 9.1.0 配置。</p>
+  </div>
+</details>
+<details class="af-meters" hidden>
   <summary>整板实测与读盘限制</summary>
   <div class="af-data">
     <p><strong>2026 年 12 月 24 日，Gemma 4B INT8 单次解码。</strong>15 层常驻，19 层动态加载，固定 31 个权重分片。3 个读取线程，每轮验证 8 个位置。Gate、Up、Down 均使用无损压缩，CPU 用 NEON 展开异常值的位置索引，NPU 在片上恢复权重。</p>
@@ -131,7 +204,7 @@
     <p>顺序读参考来自这块板上的双线程、四缓冲直接读取测试。整盘统计可能含其他进程的 I/O。磁盘按 <a href="https://cdn.kernel.org/doc/html/latest/admin-guide/iostats.html">Linux 块设备计数</a>做差，设备利用率取 <a href="https://www.hiascend.com/doc_center/source/zh/Atlas%20200I%20A2/24.1.RC3/re/npu/Atlas%20A2%20%E6%99%BA%E8%83%BD%E8%BE%B9%E7%BC%98%E7%A1%AC%E4%BB%B6%2024.1.RC3%20npu-smi%20%E5%91%BD%E4%BB%A4%E5%8F%82%E8%80%83%2001.pdf#page=39">npu-smi</a> 的 17 次完整采样均值。带宽和 INT8 峰值规格见 <a href="https://www.hiascend.com/doc_center/source/zh/Atlas200IDKA2DeveloperKit/23.0.RC2/pd/%E4%BA%A7%E5%93%81%E4%BB%8B%E7%BB%8D.pdf#page=14">Atlas 200I DK A2 产品介绍，表 5-1</a>。</p>
   </div>
 </details>
-<details class="af-channels">
+<details class="af-channels" hidden>
   <summary>各级读写估算与带宽参考</summary>
   <div class="af-data">
     <p><strong>每秒约 133.10 块。</strong>19 个动态层，每层 4 块，31 轮共 2,356 块。用内核每块处理的有效字节数乘以每秒块数，得到下表的逻辑均速，单位为 <strong>MB/s</strong>。同一条箭头在来源算读，在去向算写。各行有重叠，不能求和。</p>
@@ -176,8 +249,8 @@
   const panel = document.getElementById('ascend-flow');
   const svg = panel.querySelector('.af-screen');
   const [ink,note,sky,indigo,mint,gold,purple] = ['#142e4a','#4b6178','#1569b4','#5946b9','#047565','#a25500','#933f85'];
-  const steps = ['预读','装载','乘加','还原','交接','相乘'];
-  const descriptions = [
+  const classicSteps = ['预读','装载','乘加','还原','交接','相乘'];
+  const classicDescriptions = [
     '读取线程把权重从 SSD 预取到 GM。整轮平均读速达到同盘顺序读的 86.1%。只看有线程在读的时段，估算读速为 3.27 GB/s，达到 97.2%。',
     '输入经 L1 进入 L0A。权重走另一条路，CPU 展开索引，Vector 在 UB 里解包，恢复出的 INT8 权重再经 L1 送入 L0B。',
     'L0A 每秒只装入 5.45 MB，为什么 Cube 能读到 872.28 MB？同一份激活可以配合 160 组不同的权重，反复参与乘加。',
@@ -189,12 +262,24 @@
     gm:'假设仍把 Up 写回 GM，每块多写、再读各 80 KiB。按本轮频率折算，两个方向各多 10.90 MB/s。上方解码速度仍是本轮实测值。',
     ub:'这次把 80 KiB 的 Up 留在 UB 的 32–112 KiB 区间。跳过一次写回和一次读回，GM 每块少搬 160 KiB，SSD 要读的权重一字节也没少。'
   };
+  const currentSteps = ['装载','取数','展开','乘加','写回','选词'];
+  const currentDescriptions = [
+    '启动时，ARM 用 SVE 将 INT8 矩阵重编码为 4/3/4 位，矩阵主体常驻共享内存。连续处理 56 条请求只装载一次，耗时 19.30 秒。',
+    '紫线直送注意力投影和词表的 4 位权重，激活也从 GM 进入 L1。绿线把 3 位的 Gate、Up 和 Down 权重送到 UB。箭头标出整个解码期的逻辑均速。',
+    'Vector 把 3 位权重展开为 4 位，15 KiB 变成 20 KiB，再经 L1 送给 L0B。绿色路径的均速因此从 11.695 增至 15.593 GB/s。',
+    'L0A 存放拆成高低位的激活，L0B 存放 4 位权重。Cube 做整数乘加，结果累积在 L0C。前馈投影每步合计 44.07 ms，约占一半。',
+    'Fixpipe 把两行 INT32 结果写回 GM。层内计算还写一个 128 字节完成标记。ARM 读到标记后还原尺度，并处理门控与注意力。词表分段另用事件同步。',
+    '34 层之后，NPU 分五段算完 262,208 个词的分数，ARM 一边还原分数一边选出首名。单路贪心解码，每次推进一个位置。'
+  ];
+  const currentGroups=[['ssd','gm'],['gm','l1','ub'],['ub','l1'],['l1','a','b','cube','c'],['c','fix','output'],['output','arm','word']];
+  const versions=[...panel.querySelectorAll('[data-version]')];
   const durations = [3900,5600,3900,4400,4800,3900];
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let resident=true;
   let small, mode='ub', step=0, progress=0, previous=0, frame=0, visible=false;
   let playing=!reduced.matches, finished=false;
   const track=panel.querySelector('.af-track'), play=panel.querySelector('.af-play');
-  track.innerHTML=steps.map((s,i)=>'<button type="button" aria-label="第 '+(i+1)+' 步，'+s+'"><i></i>'+s+'</button>').join('');
+  track.innerHTML=currentSteps.map((s,i)=>'<button type="button" aria-label="第 '+(i+1)+' 步，'+s+'"><i></i>'+s+'</button>').join('');
   const tabs=[...track.children], bars=tabs.map(t=>t.firstElementChild);
   const rep=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
   const g=(x,y,inside,scale=1,more='')=>`<g transform="translate(${x} ${y}) scale(${scale})" ${more}>${inside}</g>`;
@@ -232,7 +317,118 @@
           shape('M106 0L117 4.5 106 9ZM115 0L126 4.5 115 9Z',mint)))+
         `<g data-fire="vec">${box(0,0,10,45,2,'white')}</g>`,w<200 ? .55 : 1);
   }
-  function drawing(m) {
+  // Whole-decode averages for the 12/27 SVE run. Buffer footprints refer
+  // specifically to the K=2560 Gate/Up kernel, never to simultaneous use by all layers.
+  function residentScene(m) {
+    const W=m?500:1000, H=m?1118:818;
+    const nodes=[],wires=[],notes=[];
+    const node=(x,y,name,s,scale=1)=>nodes.push(g(x,y,s,scale,`data-node="${name}"`));
+    const wire=(key,d,c,stage,a=0,b=1)=>wires.push({key,d,c,stage,a,b});
+    const stats=[
+      ['解码实测 / 目标','11.65','10.00','token/s',sky],
+      ['前馈投影 / 单步耗时','44.07','85.74','ms',mint],
+      [m?'DDR 折算 / 理论':'DDR 带宽 · 折算 / 理论','≈18.02','25.60','GB/s',indigo]
+    ];
+    const board=box(0,0,W,H,0,'white')+stats.map(([title,value,limit,unit,c],i)=>{
+      const x=W*(2*i+1)/6,y=36+i*44;
+      return m ? txt(16,y-4,title,ink,'start')+label('metric',400,y,pair(value,limit),c,'end')+txt(483,y-4,unit,note,'end')
+        : (i?path(`M${i*W/3} 17v53`,line,1.4):'')+txt(x,29,title)+
+          label('metric',x,68,pair(value,limit)+`<tspan font-size="${type.detail}" font-weight="500" fill="${note}"> ${unit}</tspan>`,c,'middle');
+    }).join('')+
+      box(m?10:24,m?362:249,W-(m?20:48),m?494:391,16,'#f6f9fc','#c8d8e7','stroke-width="1.5"');
+    const driveIcon=box(0,0,43,22,3,'#fff1da','#d8903e')+disk(5,11,2.5,gold)+
+      box(11,5,12,12,1.5,gold)+box(26,5,7,12,1.5,'#df9c4f')+rep(4,i=>box(38,4+4*i,6,2,0,gold));
+    node(m?12:24,m?146:95,'ssd',m?
+      surface(0,0,184,124,gold,'#fffbf4')+part(92,29,'NVMe SSD',ink)+
+      txt(92,56,'启动约 3.88 GB',gold)+txt(92,84,'解码期平均读')+part(92,111,'12.82 kB/s',gold):
+      surface(0,0,228,111,gold,'#fffbf4')+g(16,15,driveIcon)+part(72,35,'NVMe SSD',ink,'start')+
+      txt(16,68,'启动读入约 3.88 GB',note,'start')+txt(16,95,'解码读速 12.82 kB/s',gold,'start'));
+    node(m?262:385,m?146:95,'gm',m?
+      surface(0,0,226,124,sky)+part(113,29,'GM · 常驻矩阵',sky)+part(113,56,'1,531.33 MiB',ink)+
+      txt(113,84,'4 位   575.08 MiB',indigo)+txt(113,110,'3 位   956.25 MiB',mint):
+      surface(0,0,591,111,sky)+part(17,34,'GM · 常驻矩阵  1,531.33 MiB',ink,'start')+
+      txt(574,34,'DDR 带宽指标 70.4%',note,'end')+
+      box(17,48,557,9,4,mint)+box(17,48,209.2,9,4,indigo)+
+      txt(17,83,'4 位 · 注意力投影和词表',indigo,'start')+txt(17,104,'575.08 MiB',indigo,'start')+
+      txt(268,83,'3 位 · Gate、Up、Down',mint,'start')+txt(268,104,'956.25 MiB',mint,'start'));
+    wire('encode',m?'M198 208H258':'M254 151H381',gold,0);
+    notes.push(txt(m?229:319,m?193:135,m?'SVE':'SVE 装载',gold),txt(m?229:319,m?237:181,m?'启动':'19.30 s'));
+    // Independent bandwidth tests exist for GM to L1 and L1 to each operand buffer.
+    // The 3-bit path has no measured GM-to-UB ceiling.
+    wire('direct',m?'M284 272V292Q284 302 274 302H51Q39 302 39 314V423':'M459 208V294',indigo,1);
+    wire('packed',m?'M462 272V423':'M804 208V294',mint,1);
+    notes.push(part(m?59:46,m?395:282,'AI Core',ink,'start'),
+      txt(m?149:141,m?395:282,pair('74.6%','100%'),sky,'start'),
+      txt(m?437:950,m?395:282,m?'均速 GB/s':'单位 GB/s',note,'end'),
+      txt(m?58:445,m?328:235,'4 位直送 + 激活',indigo,m?'start':'end'),
+      txt(m?58:445,m?351:281,pair('7.089','24.696'),indigo,m?'start':'end'),
+      txt(m?448:790,m?320:235,'3 位权重',mint,'end'),txt(m?448:790,m?345:281,'11.695',mint,'end'));
+    node(m?24:48,m?427:298,'l1',m?
+      surface(0,0,180,101,sky)+part(90,28,'L1',sky)+txt(90,55,'激活与权重')+txt(90,84,pair('80','1,024')+' KiB',sky):
+      surface(0,0,418,80,sky)+part(18,32,'L1 · 激活与权重',sky,'start')+
+      txt(18,60,pair('80','1,024')+' KiB',sky,'start')+
+      txt(399,31,'写入 22.682',ink,'end')+txt(399,59,'读出 22.803',ink,'end'));
+    const lanes=rep(3,j=>g(0,12*j,rep(6,i=>box(14*i,0,11,8,1.7,mint,'none',`opacity="${.3+.1*i}"`))+
+      shape('M88 0L97 4 88 8Z',mint)))+`<g data-fire="vec">${box(0,-1,10,35,2,'white')}</g>`;
+    node(m?296:646,m?427:298,'ub',m?
+      surface(0,0,180,101,mint,'#f1fcf8')+part(90,28,'UB · Vector',mint)+
+      g(37,37,lanes,.82)+txt(90,86,pair('105','248')+' KiB',mint):
+      surface(0,0,306,80,mint,'#effbf7')+part(15,31,'UB',mint,'start')+
+      txt(15,60,pair('105','248')+' KiB',mint,'start')+path('M163 11V69','#bbded3')+part(235,30,'Vector',mint)+g(186,40,lanes,.91));
+    wire('expand',m?'M294 477H208':'M644 338H470',mint,2);
+    notes.push(txt(m?250:556,m?461:321,m?'3 → 4 位':'3 位展开为 4 位',mint),
+      txt(m?250:556,m?505:367,'15.593',mint));
+    const bank=(w,title,cap,c)=>surface(0,0,w,72,c)+part(w/2,29,title,c)+txt(w/2,56,cap+' KiB',note);
+    node(m?24:48,m?599:440,'a',bank(m?145:190,'L0A · 激活','20 / 64',sky));
+    node(m?192:276,m?599:440,'b',bank(m?145:190,'L0B · 权重','40 / 64',indigo));
+    wire('activation',m?'M38 530V594':'M64 380V436',sky,3,0,.4);
+    wire('weights',m?'M190 530V539Q190 547 198 547H313Q324 547 324 558V594':'M292 380V436',indigo,3,0,.4);
+    if(m)notes.push(txt(51,562,'0.177',sky,'start'),txt(51,586,'/ 230.861',note,'start'),
+      txt(311,569,'22.626',indigo,'end'),txt(311,591,'/ 121.200',note,'end'));
+    else notes.push(txt(74,415,pair('0.177','230.861'),sky,'start'),txt(303,415,pair('22.626','121.200'),indigo,'start'));
+    node(m?177:250,m?757:579,'cube',cube(),m ? .76 : .84);
+    wire('opA',m?'M95 673V691L147 716':'M142 514V528L212 543',sky,3,.37,.74);
+    wire('opB',m?'M265 673V691L207 716':'M371 514V528L288 543',indigo,3,.37,.74);
+    notes.push(part(m?72:111,m?754:573,'Cube',sky),txt(m?72:111,m?781:600,'INT4 乘加'));
+    node(m?346:496,m?718:542,'c',bank(m?130:179,'L0C','4 / 128',sky));
+    wire('sum',m?'M230 755H342':'M308 579H492',sky,3,.7,1);
+    notes.push(txt(m?286:401,m?739:562,'INT32',sky),txt(m?286:401,m?786:608,'累加'));
+    node(m?346:783,m?601:542,'fix',surface(0,0,m?130:169,72,sky)+
+      part(m?65:84,29,'Fixpipe',sky)+txt(m?65:84,56,'写回两行'));
+    wire('readout',m?'M411 716V677':'M677 579H779',sky,4,0,.32);
+    notes.push(txt(m?421:728,m?703:562,'0.119',sky,m?'start':'middle'));
+    wire('writeback',m?'M476 637H480Q495 637 495 652V890Q495 902 482 902H468':'M867 616V673',sky,4,.32,1);
+    if(!m)notes.push(txt(851,655,'0.119',sky,'end'));
+    if(!m){
+      // Step times are measured code regions, distinct from hardware busy fractions.
+      notes.push(part(507,415,'前馈投影占单步 51.4%',mint,'start'),txt(946,415,'34 层合计',note,'end'));
+      for(const [i,k,v] of [[0,'Gate + Up',29.25],[1,'Down',14.82]]){
+        const y=456+39*i;
+        notes.push(txt(508,y,k,ink,'start'),meter(620,y-10,202,v/30*100,mint),txt(946,y,v.toFixed(2)+' ms',ink,'end'));
+      }
+    }else notes.push(txt(250,836,'前馈 51.4%   ·   Gate + Up 29.25 ms   ·   Down 14.82 ms',mint));
+    node(m?284:727,m?872:677,'output',
+      surface(0,0,m?180:249,m?90:88,sky)+part(m?90:124,32,'GM · 结果区',sky)+
+      txt(m?90:124,62,'INT32 + 完成标记'));
+    node(m?14:249,m?872:677,'arm',m?
+      surface(0,0,218,90,purple,'#fcf6fc')+part(109,30,'ARM · 3 核',purple)+txt(109,61,'门控、KV、选词'):
+      surface(0,0,388,88,purple,'#fcf6fc')+part(16,32,'ARM · 3 核',purple,'start')+
+      txt(371,32,pair('33.8%','100%'),purple,'end')+txt(16,62,'还原尺度、门控、KV 注意力、合并候选',ink,'start'));
+    wire('restore',m?'M282 917H236':'M725 721H641',purple,5,0,.58);
+    if(m){
+      node(14,997,'word',surface(0,0,218,61,mint,'#f1fcf8')+part(109,38,'下一个词元',mint));
+      notes.push(txt(253,1018,'ARM 进程占用',note,'start'),txt(253,1048,pair('33.8%','100%'),purple,'start'));
+    }else node(24,677,'word',surface(0,0,150,88,mint,'#f1fcf8')+part(75,32,'下一个词元',mint)+txt(75,62,'全词表取首名'));
+    wire('top1',m?'M123 964V993':'M247 721H178',mint,5,.57,1);
+    notes.push(txt(W/2,m?1094:799,m?'56 条请求 · DDR 指标 70.4% · 箭头为逻辑均速':
+      '56 条请求   ·   箭头为逻辑均速 / 独立搬运参考（GB/s）   ·   缓冲区为 Gate/Up 用量 / 容量（KiB）'));
+    return {W,H,board,nodes,wires,notes,top:0,
+      title:'12 月 27 日 · Ascend 310B4 · Gemma 3 4B 常驻权重解码',
+      desc:'解码 11.65 token/s。注意力和词表的 4 位权重直入 L1，3 位前馈权重由 Vector 在 UB 展开为 4 位。Cube 累加后由 Fixpipe 写回共享内存，ARM 处理门控、注意力与选词。'};
+  }
+
+
+  function classicScene(m) {
     const W=m?500:1000,H=m?1070:782;
     const onchip=mode==='ub';
     const nodes=[],wires=[],notes=[];
@@ -393,13 +589,19 @@
     const amount=panel.querySelector('.af-amount b');
     amount.textContent=onchip?'0 KiB':'160 KiB';
     amount.style.color=onchip?mint:gold;
-    // Multiple stages share the same two arrows between UB and Vector.
+    return {W,H,board,nodes,wires,notes,top:m?-50:0,
+      title:`310B4 · 12 月 24 日 INT8 版 Up 投影 · ${onchip?'UB 内复用':'模拟 GM 往返'}`,
+      desc:`12 月 24 日 INT8 版 3.6233 token/s。SSD 读 2.895 GB/s，写 0，AI Core 平均利用率 71.5%。解码速度按同盘顺序读估算上限为 4.20 token/s。输入从 GM 经 L1 到 L0A。权重经 UB 解包后进入 L1 和 L0B。Cube 在 L0C 累加，Fixpipe 送入 UB。${handoff[mode]}`};
+  }
+  function drawing(m) {
+    const {W,H,board,nodes,wires,notes,top,title,desc}=resident ? residentScene(m) : classicScene(m);
+    // Some of the historical paths share an arrow between UB and Vector.
     const routes=wires.filter((r,i)=>i===wires.findIndex(p=>p.d===r.d)).map(({d,c,key})=>
       path(d,c,2.4,'opacity=".72"')+
       `<g data-tip="${key}">${shape('M-10 -5.5L2 0 -10 5.5 -7 0Z',c)}</g>`).join('');
-    svg.setAttribute('viewBox',`0 ${m?-50:0} ${W} ${H}`);
-    svg.innerHTML=`<title>310B4 · 12 月 24 日 INT8 版 Up 投影 · ${onchip?'UB 内复用':'模拟 GM 往返'}</title>
-      <desc id="af-description">12 月 24 日 INT8 版 3.6233 token/s。SSD 读 2.895 GB/s，写 0，AI Core 平均利用率 71.5%。解码速度按同盘顺序读估算上限为 4.20 token/s，PCIe 单向理论带宽为 3.938 GB/s，DDR 理论带宽为 25.6 GB/s。片上标注列出内核用量和总容量。输入从 GM 经 L1 到 L0A。权重经 UB 解包后进入 L1 和 L0B。Cube 在 L0C 累加，Fixpipe 送入 UB。${handoff[mode]}</desc>
+    svg.setAttribute('viewBox',`0 ${top} ${W} ${H}`);
+    svg.innerHTML=`<title id="af-title">${title}</title>
+      <desc id="af-description">${desc}</desc>
       <style>text.af-label {font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;white-space:pre}</style>
       ${board}${routes}${nodes.join('')}${notes.join('')}
       ${wires.map(({d,c,key})=>`<g data-signal="${key}">
@@ -426,7 +628,7 @@
     }
     return wires;
   }
-  const groups=[['ssd','gm'], ['gm','l1','a','b','vec','ub'], ['a','b','cube','c'], ['c','fix','ub','vec'], ['ub','gm'], ['ub','vec','gm']];
+  const classicGroups=[['ssd','gm'], ['gm','l1','a','b','vec','ub'], ['a','b','cube','c'], ['c','fix','ub','vec'], ['ub','gm'], ['ub','vec','gm']];
   let routes,glow;
   function paint(){
     bars[step].style.transform='scaleX('+progress+')';
@@ -450,13 +652,14 @@
     }
     const pulse=(Math.sin(4*Math.PI*progress)+1)/2;
     glow.cube.setAttribute('transform','translate(0 '+(progress*3%1)*46+')');
-    glow.cube.setAttribute('opacity',step===2 ? .85 : 0);
+    glow.cube.setAttribute('opacity',step===(resident?3:2) ? .85 : 0);
     glow.vec.setAttribute('transform','translate('+(progress*3%1)*80+' 0)');
-    glow.vec.setAttribute('opacity',step===5 || (step===1 && progress>.2 && progress<.5) || (step===3 && progress>.55) ? .9 : 0);
-    glow.slot.setAttribute('opacity',step===4 && mode==='ub' ? (small ? .08+.12*pulse : .35+.6*pulse) : 0);
+    const vecActive=resident ? step===2 : step===5 || (step===1 && progress>.2 && progress<.5) || (step===3 && progress>.55);
+    glow.vec.setAttribute('opacity',vecActive ? .9 : 0);
+    if(glow.slot)glow.slot.setAttribute('opacity',step===4 && mode==='ub' ? (small ? .08+.12*pulse : .35+.6*pulse) : 0);
   }
   function show(){
-    const active=mode==='ub'&&step===4?['ub']:groups[step];
+    const active=resident ? currentGroups[step] : mode==='ub'&&step===4 ? ['ub'] : classicGroups[step];
     for(const node of svg.querySelectorAll('[data-node]')){
       const border=node.firstElementChild;
       if(border.tagName==='rect') {
@@ -470,7 +673,7 @@
       bars[i].style.transform='scaleX('+(i<step?1:0)+')';
     });
     panel.querySelector('.af-count').textContent='0'+(step+1)+' / 06';
-    panel.querySelector('.af-explain').textContent=step===4?handoff[mode]:descriptions[step];
+    panel.querySelector('.af-explain').textContent=resident ? currentDescriptions[step] : step===4 ? handoff[mode] : classicDescriptions[step];
     paint();
   }
   function layout(){
@@ -512,7 +715,36 @@
     buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
     step=4;progress=.08;finished=false;playing=!reduced.matches;layout();sync();
   }));
-  layout();sync();
+  function switchVersion(current,focusHandoff=false){
+    resident=current;
+    versions.forEach(btn=>btn.setAttribute('aria-pressed',String((btn.dataset.version==='resident')===resident)));
+    panel.querySelectorAll('.af-old-controls,.af-meters,.af-channels').forEach(el=>el.hidden=resident);
+    panel.querySelectorAll('.af-current').forEach(el=>el.hidden=!resident);
+    const names=resident?currentSteps:classicSteps;
+    tabs.forEach((tab,i)=>{
+      tab.lastChild.textContent=names[i];
+      tab.setAttribute('aria-label','第 '+(i+1)+' 步，'+names[i]);
+    });
+    mode='ub';
+    buttons.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode)));
+    step=focusHandoff?4:0;
+    progress=focusHandoff ? .2 : 0;
+    finished=false;
+    playing=!reduced.matches&&!focusHandoff;
+    layout();sync();
+  }
+  versions.forEach(btn=>btn.addEventListener('click',()=>switchVersion(btn.dataset.version==='resident')));
+  // Local article links can revisit the same hash after a manual toggle.
+  function follow(hash){
+    if(hash==='#flow-int8')switchVersion(false,true);
+    else if(hash==='#flow-resident'||hash==='#ascend-flow')switchVersion(true);
+  }
+  document.addEventListener('click',e=>{
+    const link=e.target.closest('a');
+    if(link&&link.pathname===location.pathname&&!e.metaKey&&!e.ctrlKey)follow(link.hash);
+  });
+  window.addEventListener('hashchange',()=>follow(location.hash));
+  switchVersion(location.hash!=='#flow-int8',location.hash==='#flow-int8');
   new ResizeObserver(()=>{if((panel.clientWidth<=600)!==small)layout()}).observe(panel);
   new IntersectionObserver(([entry])=>{visible=entry.intersectionRatio>=.3;sync()},{threshold:[0,.3]}).observe(svg);
   document.addEventListener('visibilitychange',sync);

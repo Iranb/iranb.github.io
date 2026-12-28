@@ -27,10 +27,10 @@
   }
   </style>
   <div class="request-head">
-    <strong>每个点对应一条请求</strong>
+    <strong>12/27 · 4/3/4 位常驻 · 56 条请求</strong>
     <div class="key"><span>首词后</span><span>计入预填充</span></div>
   </div>
-  <svg role="img" aria-label="按请求次序比较两种计时。首词后 56 条全过 10 token/s，计入预填充后 49 条过线。第 35、36 条差值最大。"></svg>
+  <svg role="img" aria-label="12 月 27 日 4/3/4 位常驻版，按请求次序比较两种计时。首词后 56 条全过 10 token/s，计入预填充后 49 条过线。第 35、36 条差值最大。"></svg>
   <div class="picker">
     <button type="button" aria-label="上一条请求">←</button>
     <input type="range" min="1" max="56" value="36" aria-label="选择请求编号">
